@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { LoanRecord, RateUnit, RepayInterval, RepayMethod } from '../types';
 import { uid } from '../data/storage';
 import { fmtMoney } from '../utils/format';
@@ -62,25 +62,31 @@ const RATE_HINT: Record<RateUnit, string> = {
   total: '整个贷款期总共支付的利息/手续费金额',
 };
 
+/** 从已有贷款构造表单（编辑回填） */
+const formFromLoan = (loan: LoanRecord): FormState => ({
+  name: loan.name,
+  principal: loan.principal,
+  mode: loan.mode,
+  paidPeriods: loan.paidPeriods ?? 0,
+  remainingPrincipal: loan.remainingPrincipal,
+  method: loan.method,
+  rateUnit: loan.rateUnit,
+  rateValue: loan.rateValue,
+  interval: loan.interval,
+  periods: loan.periods,
+  firstPaymentDate: loan.firstPaymentDate,
+  note: loan.note,
+});
+
 export function LoanModal({ open, loan, onClose, onSubmit }: LoanModalProps) {
-  const [form, setForm] = useState<FormState>(() =>
-    loan
-      ? {
-          name: loan.name,
-          principal: loan.principal,
-          mode: loan.mode,
-          paidPeriods: loan.paidPeriods ?? 0,
-          remainingPrincipal: loan.remainingPrincipal,
-          method: loan.method,
-          rateUnit: loan.rateUnit,
-          rateValue: loan.rateValue,
-          interval: loan.interval,
-          periods: loan.periods,
-          firstPaymentDate: loan.firstPaymentDate,
-          note: loan.note,
-        }
-      : emptyForm(),
-  );
+  const [form, setForm] = useState<FormState>(() => (loan ? formFromLoan(loan) : emptyForm()));
+
+  // 打开时按「新增 / 编辑」重新初始化表单。
+  // 组件在关闭后仍挂载，仅靠 useState 初始值会导致再次打开时残留上次的表单。
+  useEffect(() => {
+    if (!open) return;
+    setForm(loan ? formFromLoan(loan) : emptyForm());
+  }, [open, loan]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
