@@ -75,6 +75,46 @@ function annuityPayment(principal: number, rate: number, periods: number): numbe
  *
  * total 利率口径（固定手续费）：把总利息平均摊到每一期，本金按等额本金归还。
  */
+/**
+ * 估算存量贷款「已还的那几期」累计产生了多少利息。
+ * 按合同本金与合同期数重新推演前 k 期，不依赖当前剩余计划。
+ * 注意：这是按「当前利率不变」的估算，若历史上调过息，实际值会有偏差。
+ */
+function estimatePriorInterest(
+  loan: LoanRecord,
+  contractPrincipal: number,
+  contractPeriods: number,
+  r: number,
+  priorPaid: number,
+): number {
+  const k = Math.min(Math.max(0, priorPaid), contractPeriods);
+  if (k <= 0 || contractPrincipal <= 0) return 0;
+
+  // 固定总利息口径：按已还期数占比摊
+  if (loan.rateUnit === 'total') {
+    const total = Math.max(0, Number(loan.rateValue) || 0);
+    return (total * k) / contractPeriods;
+  }
+  // 到期一次还本付息：前期不产生按期利息
+  if (loan.method === 'bullet') return 0;
+  // 先息后本：每期利息恒为 本金 × 期利率
+  if (loan.method === 'interest_first') return contractPrincipal * r * k;
+  // 等额本金：利息逐期递减，可用解析式
+  if (loan.method === 'equal_principal') {
+    return (r * contractPrincipal * k * (2 * contractPeriods - k + 1)) / (2 * contractPeriods);
+  }
+  // 等额本息：逐期推演前 k 期
+  const pay = annuityPayment(contractPrincipal, r, contractPeriods);
+  let bal = contractPrincipal;
+  let sum = 0;
+  for (let i = 0; i < k; i++) {
+    const interest = bal * r;
+    sum += interest;
+    bal = Math.max(0, bal - (pay - interest));
+  }
+  return sum;
+}
+
 export function calcLoanSchedule(loan: LoanRecord, today: Date = todayStart()): LoanSchedule {
   const contractPrincipal = Math.max(0, Number(loan.principal) || 0);
   const contractPeriods = Math.max(1, Math.floor(Number(loan.periods) || 1));
@@ -191,6 +231,27 @@ export function calcLoanSchedule(loan: LoanRecord, today: Date = todayStart()): 
   const totalMonths = monthsPerPeriod * periods;
   const monthlyPayment = totalMonths > 0 ? (principal + totalInterest) / totalMonths : 0;
 
+  // 历史已还利息：存量贷款优先用用户填写的实际值，否则按当前利率估算
+  const declaredPaidInterest = loan.paidInterest;
+  const hasDeclaredPaidInterest =
+    isExisting &&
+    typeof declaredPaidInterest === 'number' &&
+    Number.isFinite(declaredPaidInterest) &&
+    declaredPaidInterest >= 0;
+  const priorInterest = isExisting
+    ? hasDeclaredPaidInterest
+      ? declaredPaidInterest
+      : estimatePriorInterest(loan, contractPrincipal, contractPeriods, r, priorPaid)
+    : 0;
+  const paidInterestEstimated = isExisting && !hasDeclaredPaidInterest && priorPaid > 0;
+
+  // 累计已还本金 = 合同本金 − 当前剩余本金（含存量贷款的历史已还部分）
+  const totalPaidPrincipal = Math.max(0, contractPrincipal - remainingPrincipal);
+  const totalPaidInterest = priorInterest + paidInterest;
+  const totalPaidAmount = totalPaidPrincipal + totalPaidInterest;
+  // 待还本息：计划内未到期的本息合计，即「剩余本金 + 剩余利息」
+  const totalRemainingAmount = remainingAmount;
+
   return {
     monthlyRate,
     periodPayment: round2(periodPayment),
@@ -204,6 +265,11 @@ export function calcLoanSchedule(loan: LoanRecord, today: Date = todayStart()): 
     paidPeriods,
     totalPaidPeriods,
     totalPeriods,
+    totalPaidPrincipal: round2(totalPaidPrincipal),
+    totalPaidInterest: round2(totalPaidInterest),
+    totalPaidAmount: round2(totalPaidAmount),
+    totalRemainingAmount: round2(totalRemainingAmount),
+    paidInterestEstimated,
     paidAmount: round2(paidAmount),
     paidInterest: round2(paidInterest),
     remainingPrincipal,
@@ -223,6 +289,7 @@ export function summarizeLoans(
 ): LoansSummary {
   let monthlyPayment = 0;
   let remainingPrincipal = 0;
+  let remainingAmount = 0;
   let paidAmount = 0;
   let paidInterest = 0;
   let activeCount = 0;
@@ -233,10 +300,12 @@ export function summarizeLoans(
       // 用「当期应还」口径，与单张卡片的「本期应还」保持一致
       monthlyPayment += s.currentMonthly;
       remainingPrincipal += s.remainingPrincipal;
+      remainingAmount += s.totalRemainingAmount;
       activeCount += 1;
     }
-    paidAmount += s.paidAmount;
-    paidInterest += s.paidInterest;
+    // 累计已还包含已结清的贷款，也包含存量贷款的历史部分
+    paidAmount += s.totalPaidAmount;
+    paidInterest += s.totalPaidInterest;
 
     if (s.nextPaymentDate) {
       if (!nextUp || s.nextPaymentDate < nextUp.date) {
@@ -252,6 +321,7 @@ export function summarizeLoans(
   return {
     monthlyPayment: round2(monthlyPayment),
     remainingPrincipal: round2(remainingPrincipal),
+    remainingAmount: round2(remainingAmount),
     paidAmount: round2(paidAmount),
     paidInterest: round2(paidInterest),
     activeCount,

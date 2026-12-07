@@ -61,7 +61,7 @@ export function LoanCard({ loan, schedule, onEdit, onDelete }: LoanCardProps) {
           </div>
         </div>
 
-        {/* 核心数字区：当期应还 / 累计已还 / 剩余本金 */}
+        {/* 核心数字区：当期应还 / 已还本息 / 待还本息 */}
         <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
           <Metric
             label={
@@ -78,19 +78,31 @@ export function LoanCard({ loan, schedule, onEdit, onDelete }: LoanCardProps) {
             value={fmtMoney(schedule.settled ? schedule.lastPayment : schedule.periodPayment)}
             accent
           />
-          <Metric
-            label={loan.mode === 'existing' ? '已还本金(估算)' : '累计已还'}
-            value={fmtMoney(
-              loan.mode === 'existing'
-                ? (loan.principal / Math.max(1, loan.periods)) * (loan.paidPeriods ?? 0)
-                : schedule.paidAmount,
-            )}
+          <Metric label="已还本息" value={fmtMoney(schedule.totalPaidAmount)} />
+          <Metric label="待还本息" value={fmtMoney(schedule.totalRemainingAmount)} />
+        </div>
+
+        {/* 本金 / 利息 拆解：已还多少、还剩多少 */}
+        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-lg bg-muted/70 px-3 py-2.5 sm:grid-cols-4">
+          <Detail label="已还本金" value={schedule.totalPaidPrincipal} />
+          <Detail
+            label={schedule.paidInterestEstimated ? '已还利息（估）' : '已还利息'}
+            value={schedule.totalPaidInterest}
+            title={
+              schedule.paidInterestEstimated
+                ? '按当前利率估算；在编辑里填「累计已还利息」可显示实际值'
+                : undefined
+            }
           />
-          <Metric label="剩余本金" value={fmtMoney(schedule.remainingPrincipal)} />
+          <Detail label="剩余本金" value={schedule.remainingPrincipal} />
+          <Detail
+            label="剩余利息"
+            value={Math.max(0, schedule.totalInterest - schedule.paidInterest)}
+          />
         </div>
 
         {/* 进度条 */}
-        <div className="mt-4">
+        <div className="mt-3.5">
           <div className="mb-1.5 flex items-center justify-between text-[11.5px] text-ink-3">
             <span>
               已还 {schedule.totalPaidPeriods}/{schedule.totalPeriods} 期
@@ -98,7 +110,7 @@ export function LoanCard({ loan, schedule, onEdit, onDelete }: LoanCardProps) {
             <span className="tabular-nums">
               {schedule.settled
                 ? '已结清'
-                : `${loan.mode === 'existing' ? '剩余利息' : '总利息'} ${fmtMoney(schedule.totalInterest)}`}
+                : `待还 ${Math.max(0, schedule.totalPeriods - schedule.totalPaidPeriods)} 期`}
             </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-line-2">
@@ -200,6 +212,26 @@ function Metric({
         className={`mt-1 truncate text-[15px] font-semibold tracking-[-0.01em] tabular-nums sm:text-[17px] ${accent ? 'text-ink' : 'text-ink-2'}`}
       >
         {value}
+      </div>
+    </div>
+  );
+}
+
+/** 本金 / 利息拆解用的小号指标 */
+function Detail({
+  label,
+  value,
+  title,
+}: {
+  label: string;
+  value: number;
+  title?: string;
+}) {
+  return (
+    <div className="min-w-0" title={title}>
+      <div className="truncate text-[10.5px] text-ink-4">{label}</div>
+      <div className="mt-0.5 truncate text-[13px] font-medium tabular-nums text-ink-2">
+        {fmtMoney(value)}
       </div>
     </div>
   );

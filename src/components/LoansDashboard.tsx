@@ -49,9 +49,9 @@ export function LoansDashboard({
 
           <div className="grid grid-cols-2 gap-x-8 gap-y-3 sm:gap-x-12">
             <SummaryStat label="待还本金" value={fmtMoney(summary.remainingPrincipal)} />
+            <SummaryStat label="待还本息" value={fmtMoney(summary.remainingAmount)} />
             <SummaryStat label="累计已还" value={fmtMoney(summary.paidAmount)} />
             <SummaryStat label="已付利息" value={fmtMoney(summary.paidInterest)} />
-            <SummaryStat label="贷款笔数" value={`${loans.length} 笔`} />
           </div>
         </div>
       </div>

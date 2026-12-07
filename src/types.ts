@@ -210,6 +210,8 @@ export interface LoanRecord {
   paidPeriods?: number;
   /** 存量贷款：当前剩余本金（可选，填银行 App 的贷款余额；不填则按已还期数推算） */
   remainingPrincipal?: number;
+  /** 存量贷款：累计已还利息（可选，填银行 App 的「累计已还利息」；不填则按当前利率估算） */
+  paidInterest?: number;
   /** 还款方式 */
   method: RepayMethod;
   /** 利率口径 */
@@ -276,6 +278,16 @@ export interface LoanSchedule {
   totalPaidPeriods: number;
   /** 含存量已还的总期数 */
   totalPeriods: number;
+  /** 累计已还本金（含存量贷款的历史部分） */
+  totalPaidPrincipal: number;
+  /** 累计已还利息（含历史；存量未填时按当前利率估算） */
+  totalPaidInterest: number;
+  /** 累计已还本息（含历史） */
+  totalPaidAmount: number;
+  /** 待还本息（剩余本金 + 剩余利息） */
+  totalRemainingAmount: number;
+  /** 已还利息是否为估算值（存量贷款未填实际已还利息时） */
+  paidInterestEstimated: boolean;
   /** 累计已还金额（本息，仅统计计划内到期部分） */
   paidAmount: number;
   /** 累计已还利息 */
@@ -300,9 +312,11 @@ export interface LoansSummary {
   monthlyPayment: number;
   /** 待还本金合计 */
   remainingPrincipal: number;
-  /** 累计已还合计 */
+  /** 待还本息合计 */
+  remainingAmount: number;
+  /** 累计已还本息（含存量贷款历史部分） */
   paidAmount: number;
-  /** 累计已付利息 */
+  /** 累计已还利息（含存量贷款历史部分） */
   paidInterest: number;
   /** 进行中笔数 */
   activeCount: number;

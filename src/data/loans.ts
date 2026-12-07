@@ -47,6 +47,17 @@ export function normalizeLoanRecord(raw: Record<string, unknown>): LoanRecord | 
       ? declaredRemaining
       : undefined;
 
+  // 累计已还利息：仅存量贷款可选填，填了就用实际值，否则由引擎估算
+  const declaredPaidInterest = Number(raw.paidInterest);
+  const paidInterest =
+    mode === 'existing' &&
+    raw.paidInterest !== undefined &&
+    raw.paidInterest !== null &&
+    Number.isFinite(declaredPaidInterest) &&
+    declaredPaidInterest >= 0
+      ? declaredPaidInterest
+      : undefined;
+
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
     name: String(raw.name ?? '未命名贷款').slice(0, 40),
@@ -54,6 +65,7 @@ export function normalizeLoanRecord(raw: Record<string, unknown>): LoanRecord | 
     mode,
     paidPeriods: mode === 'existing' ? priorPaid : undefined,
     remainingPrincipal,
+    paidInterest,
     method,
     rateUnit,
     rateValue: Math.max(0, Number(raw.rateValue) || 0),

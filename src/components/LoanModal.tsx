@@ -40,6 +40,7 @@ const emptyForm = (): FormState => ({
   mode: 'new',
   paidPeriods: 0,
   remainingPrincipal: undefined,
+  paidInterest: undefined,
   method: 'equal_installment',
   rateUnit: 'year',
   rateValue: 0,
@@ -69,6 +70,7 @@ const formFromLoan = (loan: LoanRecord): FormState => ({
   mode: loan.mode,
   paidPeriods: loan.paidPeriods ?? 0,
   remainingPrincipal: loan.remainingPrincipal,
+  paidInterest: loan.paidInterest,
   method: loan.method,
   rateUnit: loan.rateUnit,
   rateValue: loan.rateValue,
@@ -264,6 +266,24 @@ export function LoanModal({ open, loan, onClose, onSubmit }: LoanModalProps) {
                     ) : (
                       '提前还款过就填；不填则按已还期数推算'
                     )}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label htmlFor="l-paid-interest">累计已还利息（可选）</Label>
+                  <Input
+                    id="l-paid-interest"
+                    type="number"
+                    min={0}
+                    step={100}
+                    placeholder="银行 App 的「累计已还利息」"
+                    value={form.paidInterest ?? ''}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      set('paidInterest', v === '' ? undefined : Number(v) || 0);
+                    }}
+                  />
+                  <p className="text-[11px] text-ink-4">
+                    填了就按实际值统计「已还利息」；不填则按当前利率估算
                   </p>
                 </div>
               </>
