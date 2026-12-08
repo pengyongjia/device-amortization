@@ -13,10 +13,11 @@ interface LoanCardProps {
   schedule: LoanSchedule;
   onEdit: () => void;
   onDelete: () => void;
+  onPrepay: () => void;
 }
 
 /** 单笔贷款卡片：关键信息 + 进度 + 可展开的还款计划明细 */
-export function LoanCard({ loan, schedule, onEdit, onDelete }: LoanCardProps) {
+export function LoanCard({ loan, schedule, onEdit, onDelete, onPrepay }: LoanCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -147,18 +148,28 @@ export function LoanCard({ loan, schedule, onEdit, onDelete }: LoanCardProps) {
         </div>
       </div>
 
-      {/* 还款计划明细（展开） */}
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-line py-2.5 text-[12px] font-medium text-ink-3 transition-colors hover:bg-muted hover:text-ink"
-      >
-        {expanded ? '收起还款计划' : `查看还款计划（${schedule.installments.length} 期）`}
-        <Icon
-          name="chevron-down"
-          size={14}
-          className={`transition-transform ${expanded ? 'rotate-180' : ''}`}
-        />
-      </button>
+      {/* 底部操作：提前还款模拟 + 还款计划明细 */}
+      <div className="flex border-t border-line">
+        <button
+          onClick={onPrepay}
+          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 py-2.5 text-[12px] font-medium text-ink-3 transition-colors hover:bg-muted hover:text-ink"
+        >
+          <Icon name="activity" size={13} />
+          提前还款
+        </button>
+        <div className="w-px bg-line" />
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          className="flex flex-[2] cursor-pointer items-center justify-center gap-1.5 py-2.5 text-[12px] font-medium text-ink-3 transition-colors hover:bg-muted hover:text-ink"
+        >
+          {expanded ? '收起还款计划' : `查看还款计划（${schedule.installments.length} 期）`}
+          <Icon
+            name="chevron-down"
+            size={14}
+            className={`transition-transform ${expanded ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
 
       {expanded && (
         <div className="max-h-72 overflow-y-auto border-t border-line-2 bg-muted/40">

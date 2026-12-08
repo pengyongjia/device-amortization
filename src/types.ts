@@ -168,7 +168,7 @@ export interface StatusMeta {
   endLabel: string;
 }
 
-export type TabId = 'dashboard' | 'devices' | 'loans';
+export type TabId = 'dashboard' | 'devices' | 'loans' | 'report';
 
 /* ============================ 贷款管理模块 ============================ */
 

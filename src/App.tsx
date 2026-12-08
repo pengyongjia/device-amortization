@@ -21,6 +21,8 @@ import { StorageBanner } from './components/StorageBanner';
 import { SyncModal } from './components/SyncModal';
 import { LoansDashboard } from './components/LoansDashboard';
 import { LoanModal } from './components/LoanModal';
+import { PrepayModal } from './components/PrepayModal';
+import { AnnualReport } from './components/AnnualReport';
 
 
 export default function App() {
@@ -40,6 +42,8 @@ export default function App() {
   // 贷款弹窗状态
   const [loanModalOpen, setLoanModalOpen] = useState(false);
   const [editingLoan, setEditingLoan] = useState<LoanRecord | null>(null);
+  // 提前还款模拟：记录正在模拟的贷款
+  const [prepayLoan, setPrepayLoan] = useState<LoanRecord | null>(null);
 
   // 贷款还款计划（随今天自动推进）
   const loanSchedules = useMemo(() => loans.map((l) => calcLoanSchedule(l, today)), [loans, today]);
@@ -225,6 +229,16 @@ export default function App() {
             </span>
           )}
         </button>
+        <button
+          className={cn(
+            '-mb-px inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-b-2 border-transparent py-3.5 text-[13.5px] font-medium text-ink-3 transition-colors hover:text-ink sm:flex-none sm:justify-start sm:py-3',
+            tab === 'report' && 'border-ink font-semibold text-ink',
+          )}
+          onClick={() => setTab('report')}
+        >
+          <Icon name="award" size={15} />
+          报告
+        </button>
       </nav>
 
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-7 py-7">
@@ -245,7 +259,10 @@ export default function App() {
             onAdd={openAddLoan}
             onEdit={openEditLoan}
             onDelete={handleDeleteLoan}
+            onPrepay={setPrepayLoan}
           />
+        ) : tab === 'report' ? (
+          <AnnualReport devices={devices} today={today} />
         ) : (
           <DeviceList
             list={list}
@@ -277,6 +294,17 @@ export default function App() {
         loan={editingLoan}
         onClose={() => setLoanModalOpen(false)}
         onSubmit={handleSaveLoan}
+      />
+
+      <PrepayModal
+        open={prepayLoan !== null}
+        loan={prepayLoan}
+        schedule={
+          prepayLoan
+            ? (loanSchedules[loans.findIndex((l) => l.id === prepayLoan.id)] ?? null)
+            : null
+        }
+        onClose={() => setPrepayLoan(null)}
       />
 
       <SyncModal open={syncOpen} onClose={() => setSyncOpen(false)} sync={sync} />

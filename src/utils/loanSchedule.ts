@@ -9,7 +9,7 @@ import type {
 import { DAY_MS, addMonths, parseDate, toDateStr, todayStart } from './date';
 
 /** 每种还款间隔对应的月数（双周付按 14 天 ≈ 0.46 月折算到月供） */
-const INTERVAL_MONTHS: Record<RepayInterval, number> = {
+export const INTERVAL_MONTHS: Record<RepayInterval, number> = {
   month: 1,
   quarter: 3,
   halfyear: 6,
@@ -18,7 +18,7 @@ const INTERVAL_MONTHS: Record<RepayInterval, number> = {
 };
 
 /** 从首期日起，第 index 期（0-based）的还款日 */
-function installmentDate(first: Date, index: number, interval: RepayInterval): Date {
+export function installmentDate(first: Date, index: number, interval: RepayInterval): Date {
   if (interval === 'biweek') {
     return new Date(first.getTime() + index * 14 * DAY_MS);
   }

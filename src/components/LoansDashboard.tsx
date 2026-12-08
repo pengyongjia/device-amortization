@@ -10,6 +10,7 @@ interface LoansDashboardProps {
   onAdd: () => void;
   onEdit: (loan: LoanRecord) => void;
   onDelete: (loan: LoanRecord) => void;
+  onPrepay: (loan: LoanRecord) => void;
 }
 
 /** 贷款管理页：汇总主卡 + 关键指标 + 贷款列表 */
@@ -20,6 +21,7 @@ export function LoansDashboard({
   onAdd,
   onEdit,
   onDelete,
+  onPrepay,
 }: LoansDashboardProps) {
   return (
     <section className="flex animate-[fadeIn_.2s_ease] flex-col gap-4">
@@ -77,6 +79,7 @@ export function LoansDashboard({
               schedule={schedules[i]}
               onEdit={() => onEdit(loan)}
               onDelete={() => onDelete(loan)}
+              onPrepay={() => onPrepay(loan)}
             />
           ))}
         </div>
